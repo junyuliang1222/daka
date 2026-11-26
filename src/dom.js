@@ -49,6 +49,12 @@ const ICONS = {
     '<rect x="10" y="8" width="4" height="12.5" rx="1.4" stroke="currentColor" stroke-width="1.7" fill="none"/>' +
     '<rect x="16.4" y="3.5" width="4" height="17" rx="1.4" stroke="currentColor" stroke-width="1.7" fill="none"/>',
   chevron: '<path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  note:
+    '<path d="M6.6 3.2h10.8c.8 0 1.4.6 1.4 1.4v14.8c0 .8-.6 1.4-1.4 1.4H6.6c-.8 0-1.4-.6-1.4-1.4V4.6c0-.8.6-1.4 1.4-1.4z" stroke="currentColor" stroke-width="1.7" fill="none"/>' +
+    '<path d="M8.6 8.2h6.8M8.6 12h6.8M8.6 15.8h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
+  pin:
+    '<path d="M14.6 3.3H9.4l.9 6.2-2.4 3.2c-.4.5 0 1.3.6 1.3h7c.6 0 1-.8.6-1.3l-2.4-3.2.9-6.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>' +
+    '<path d="M12 14v6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
 }
 
 export function icon(name, size = 25) {

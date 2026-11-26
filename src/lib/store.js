@@ -43,8 +43,22 @@ export function normalize(data) {
       updatedAt: c.updatedAt ?? new Date().toISOString(),
     }))
 
+  const memos = (Array.isArray(data.memos) ? data.memos : [])
+    .filter((m) => m && typeof m === 'object')
+    .map((m) => {
+      const created = m.createdAt ?? new Date().toISOString()
+      return {
+        id: m.id ?? uid(),
+        title: typeof m.title === 'string' ? m.title : '',
+        content: typeof m.content === 'string' ? m.content : '',
+        pinned: !!m.pinned,
+        createdAt: created,
+        updatedAt: m.updatedAt ?? created,
+      }
+    })
+
   habits.sort((a, b) => a.sort - b.sort)
-  return { version: 1, habits, checkins }
+  return { version: 2, habits, checkins, memos }
 }
 
 export function load() {
@@ -158,5 +172,5 @@ export function parseBackup(text) {
 
 /** 全新安装时是空的，所有事项由用户自己添加 */
 export function createEmptyData() {
-  return { version: 1, habits: [], checkins: [] }
+  return { version: 2, habits: [], checkins: [], memos: [] }
 }

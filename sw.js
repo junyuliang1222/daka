@@ -1,5 +1,5 @@
 /* 离线缓存：让加到主屏幕后的 App 断网也能打开 */
-const CACHE = 'checkin-v7'
+const CACHE = 'checkin-v8'
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,8 @@ const ASSETS = [
   './src/views/editor.js',
   './src/views/settings.js',
   './src/views/dayEditor.js',
+  './src/views/memos.js',
+  './src/views/memoEditor.js',
   './icon.svg',
   './apple-touch-icon.png',
   './manifest.webmanifest',

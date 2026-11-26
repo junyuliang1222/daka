@@ -1402,3 +1402,177 @@ textarea.field {
   color: var(--label-2);
   word-break: break-all;
 }
+
+/* ---------- 备忘列表 ---------- */
+
+.memo-list {
+  overflow: hidden;
+}
+
+.memo-item {
+  position: relative;
+  overflow: hidden;
+  background: var(--red);
+}
+
+.memo-del {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 84px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.5px;
+}
+
+.memo-del:active {
+  background: #d92b20;
+}
+
+.memo-row {
+  position: relative;
+  background: var(--card);
+  padding: 12px 14px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.memo-row + .memo-row::before,
+.memo-item + .memo-item .memo-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+
+.memo-row:active {
+  background: var(--fill-4);
+}
+
+.memo-main {
+  min-width: 0;
+}
+
+.memo-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memo-pin-mark {
+  display: inline-flex;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.memo-preview {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--label-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.memo-time {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--label-3);
+}
+
+/* ---------- 备忘编辑 ---------- */
+
+.memo-head .pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label-3);
+  padding: 2px 4px;
+}
+
+.memo-head .pin-btn.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.memo-input-title {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 4px 2px 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--label);
+}
+
+.memo-input-title::placeholder {
+  color: var(--label-3);
+  font-weight: 600;
+}
+
+.memo-input-content {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  padding: 0 2px;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--label);
+  min-height: 160px;
+  overflow: hidden;
+}
+
+.memo-input-content::placeholder {
+  color: var(--label-3);
+}
+
+.memo-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--sep);
+  font-size: 11px;
+  color: var(--label-3);
+  text-align: center;
+}
+
+/* ---------- Toast 操作按钮 ---------- */
+
+.toast-action {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill-3);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.toast-action:active {
+  transform: scale(0.95);
+}

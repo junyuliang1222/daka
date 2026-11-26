@@ -8,6 +8,7 @@ import {
 } from './lib/stats.js'
 import {
   createEmptyData,
+  uid,
   exportBackup,
   hasPreviousBackup,
   load,
@@ -18,6 +19,8 @@ import {
 import { pickEncouragement } from './lib/encourage.js'
 import { todayKey } from './lib/date.js'
 import { icon } from './dom.js'
+import { memosView } from './views/memos.js'
+import { memoEditorSheet } from './views/memoEditor.js'
 import { todayView } from './views/today.js'
 import { statsView } from './views/stats.js'
 import { editorSheet } from './views/editor.js'
@@ -51,21 +54,45 @@ function persist() {
 
 /* ---------------- 浮层 ---------------- */
 
-function showToast({ emoji, text, title, color }) {
+function showToast({ emoji, text, title, color, action, duration }) {
   clearTimeout(state.toastTimer)
-  rootToast.replaceChildren(
-    el(
-      'div',
-      { class: 'toast-wrap' },
-      el(
-        'div',
-        { class: 'toast', style: { borderLeft: `3px solid ${color}` } },
-        el('span', { class: 'emoji' }, emoji),
-        el('div', { style: { minWidth: '0' } }, el('p', {}, text), el('div', { class: 'hint', style: { color } }, title)),
-      ),
-    ),
+
+  const body = el(
+    'div',
+    { style: { minWidth: '0', flex: '1' } },
+    el('p', {}, text),
+    el('div', { class: 'hint', style: { color } }, title),
   )
-  state.toastTimer = setTimeout(() => rootToast.replaceChildren(), 3400)
+
+  const toast = el(
+    'div',
+    { class: 'toast', style: { borderLeft: `3px solid ${color}` } },
+    el('span', { class: 'emoji' }, emoji),
+    body,
+  )
+
+  if (action) {
+    toast.appendChild(
+      el(
+        'button',
+        {
+          class: 'toast-action',
+          onclick: () => {
+            clearTimeout(state.toastTimer)
+            rootToast.replaceChildren()
+            action.onClick()
+          },
+        },
+        action.label,
+      ),
+    )
+  }
+
+  rootToast.replaceChildren(el('div', { class: 'toast-wrap' }, toast))
+  state.toastTimer = setTimeout(
+    () => rootToast.replaceChildren(),
+    duration || (action ? 5000 : 3400),
+  )
 }
 
 function openSheet(node) {
@@ -230,6 +257,20 @@ const actions = {
     })
     openSheet(sheet)
   },
+  openNewMemo() {
+    const now = new Date().toISOString()
+    openSheet(
+      memoEditorSheet({
+        memo: { id: uid(), title: '', content: '', pinned: false, createdAt: now, updatedAt: now },
+        onCommit: commitMemo,
+        onClose: closeSheet,
+      }),
+    )
+  },
+  openMemo(memo) {
+    openSheet(memoEditorSheet({ memo, onCommit: commitMemo, onClose: closeSheet }))
+  },
+  deleteMemo,
   openSettings() {
     openSheet(
       settingsSheet({
@@ -271,6 +312,56 @@ function deleteHabit(id) {
   closeSheet()
   render()
 
+}
+
+/* ---------------- 备忘 ---------------- */
+
+function setMemos(memos) {
+  state.data = { ...state.data, memos }
+  persist()
+  render()
+}
+
+function commitMemo(memo) {
+  const isEmpty = !String(memo.title || '').trim() && !String(memo.content || '').trim()
+  const exists = state.data.memos.some((m) => m.id === memo.id)
+
+  if (isEmpty) {
+    if (exists) setMemos(state.data.memos.filter((m) => m.id !== memo.id))
+    return
+  }
+
+  setMemos(
+    exists
+      ? state.data.memos.map((m) => (m.id === memo.id ? { ...m, ...memo } : m))
+      : [...state.data.memos, memo],
+  )
+}
+
+function deleteMemo(memo) {
+  const index = state.data.memos.findIndex((m) => m.id === memo.id)
+  if (index < 0) return
+  const removed = state.data.memos[index]
+  const label = (removed.title || '').trim() || (removed.content || '').trim().split('\n')[0] || '备忘'
+
+  setMemos(state.data.memos.filter((m) => m.id !== memo.id))
+  closeSheet()
+
+  showToast({
+    emoji: '🗑️',
+    text: `已删除「${label.slice(0, 14)}${label.length > 14 ? '…' : ''}」`,
+    title: '5 秒内可以撤销',
+    color: '#8E8E93',
+    action: {
+      label: '撤销',
+      onClick: () => {
+        const restored = [...state.data.memos]
+        restored.splice(Math.min(index, restored.length), 0, removed)
+        setMemos(restored)
+        showToast({ emoji: '↩️', text: '已恢复。', title: '撤销成功', color: '#34C759' })
+      },
+    },
+  })
 }
 
 function restorePrevious() {
@@ -332,6 +423,7 @@ function handleImportText(text) {
 const TABS = [
   { key: 'today', label: '今日', name: 'today' },
   { key: 'stats', label: '进度', name: 'stats' },
+  { key: 'memos', label: '备忘', name: 'note' },
 ]
 
 function renderTabbar() {
@@ -365,10 +457,12 @@ function render() {
     todayDate,
     flash: state.flash,
     calMonth: state.calMonth,
+    memos: state.data.memos,
     actions,
   }
 
-  const view = state.tab === 'today' ? todayView(ctx) : statsView(ctx)
+  const view =
+    state.tab === 'today' ? todayView(ctx) : state.tab === 'stats' ? statsView(ctx) : memosView(ctx)
 
   if (state.tab !== state.lastTab) {
     view.classList.add('enter')

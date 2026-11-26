@@ -35,3 +35,15 @@ export function dayOfYear(d) {
 export function formatKeyCN(key) {
   return formatDateCN(fromKey(key))
 }
+
+/** ISO 时间 -> 今天 14:20 / 昨天 / 10月20日 / 2025年10月20日 */
+export function formatRelative(iso, now = new Date()) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const key = toKey(d)
+  const pad = (n) => String(n).padStart(2, '0')
+  if (key === toKey(now)) return `今天 ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  if (key === toKey(addDays(now, -1))) return '昨天'
+  if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1}月${d.getDate()}日`
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+}

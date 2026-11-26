@@ -54,7 +54,7 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
     rowBtn(
       '⬇️',
       '导出备份',
-      `当前 ${data.habits.length} 个事项 · ${data.checkins.length} 条记录`,
+      `当前 ${data.habits.length} 个事项 · ${data.checkins.length} 条记录 · ${(data.memos || []).length} 条备忘`,
       () => onExport(),
     ),
   )
@@ -72,7 +72,7 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
           class: 'row tappable',
           onclick: () => {
             const ok = confirm(
-              `确定要清空所有数据吗？\n\n将删除 ${data.habits.length} 个事项和 ${data.checkins.length} 条打卡记录，且无法恢复。`,
+              `确定要清空所有数据吗？\n\n将删除 ${data.habits.length} 个事项、${data.checkins.length} 条打卡记录、${(data.memos || []).length} 条备忘，且无法恢复。`,
             )
             if (ok) onClearAll()
           },
