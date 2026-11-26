@@ -9,7 +9,9 @@ import {
 import {
   createEmptyData,
   uid,
+  copyBackup,
   exportBackup,
+  lastExportAt,
   hasPreviousBackup,
   load,
   loadPreviousBackup,
@@ -25,7 +27,7 @@ import { memoEditorSheet } from './views/memoEditor.js'
 import { todayView } from './views/today.js'
 import { statsView } from './views/stats.js'
 import { editorSheet } from './views/editor.js'
-import { settingsSheet } from './views/settings.js'
+import { settingsSheet, textImportSheet } from './views/settings.js'
 import { dayEditorSheet } from './views/dayEditor.js'
 
 /* ---------------- 状态 ---------------- */
@@ -276,8 +278,11 @@ const actions = {
     openSheet(
       settingsSheet({
         data: state.data,
-        onExport: () => exportBackup(state.data),
+        onExport: handleExport,
+        onCopyExport: handleCopyExport,
+        lastExport: lastExportAt(),
         onImportText: handleImportText,
+        onTextImport: openTextImport,
         onClearAll: clearAll,
         onRestorePrev: restorePrevious,
         hasPrev: hasPreviousBackup(),
@@ -363,6 +368,59 @@ function deleteMemo(memo) {
       },
     },
   })
+}
+
+function openTextImport() {
+  openSheet(
+    textImportSheet({
+      onSubmit: (text) => {
+        if (!text || !text.trim()) return
+        handleImportText(text)
+      },
+      onClose: closeSheet,
+    }),
+  )
+}
+
+async function handleExport() {
+  const result = await exportBackup(state.data)
+  if (result === 'shared' || result === 'downloaded') {
+    showToast({
+      emoji: '💾',
+      text: '备份已生成，记得存到「文件」App 或发给自己。',
+      title: '导出成功',
+      color: '#34C759',
+    })
+  } else if (result === 'cancelled') {
+    // 用户主动取消，不打扰
+  } else {
+    showToast({
+      emoji: '⚠️',
+      text: '这台设备不能直接导出文件，请改用「复制备份文本」。',
+      title: '导出失败',
+      color: '#FF3B30',
+      duration: 5000,
+    })
+  }
+}
+
+async function handleCopyExport() {
+  const ok = await copyBackup(state.data)
+  showToast(
+    ok
+      ? {
+          emoji: '📋',
+          text: '备份内容已复制，粘贴到备忘录或发给自己即可。',
+          title: '已复制',
+          color: '#34C759',
+        }
+      : {
+          emoji: '⚠️',
+          text: '复制失败，请长按选择「导出备份」重试。',
+          title: '复制失败',
+          color: '#FF3B30',
+        },
+  )
 }
 
 function restorePrevious() {

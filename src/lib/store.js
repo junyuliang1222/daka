@@ -212,21 +212,113 @@ export function loadCorruptBackup() {
 
 /* ---------------- 导入导出 ---------------- */
 
-export function exportBackup(data) {
-  const payload = { app: 'habit-checkin', exportedAt: new Date().toISOString(), ...data }
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
+const EXPORT_KEY = 'habit-checkin:lastExport'
+
+function stamp() {
   const d = new Date()
-  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
-    d.getDate(),
-  ).padStart(2, '0')}`
-  a.href = url
-  a.download = `打卡备份-${stamp}.json`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 组装备份内容 */
+export function buildBackup(data) {
+  const payload = { app: 'habit-checkin', exportedAt: new Date().toISOString(), ...data }
+  const text = JSON.stringify(payload, null, 2)
+  const name = `打卡备份-${stamp()}.json`
+  let file = null
+  try {
+    file = new File([text], name, { type: 'application/json' })
+  } catch {}
+  return { text, name, file }
+}
+
+function markExported() {
+  try {
+    localStorage.setItem(EXPORT_KEY, new Date().toISOString())
+  } catch {}
+}
+
+export function lastExportAt() {
+  try {
+    return localStorage.getItem(EXPORT_KEY)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 导出备份。优先走 iOS 分享面板（可「存储到文件」），
+ * 不支持时才退回普通下载。
+ * @returns 'shared' | 'downloaded' | 'cancelled' | 'failed'
+ */
+export async function exportBackup(data) {
+  const { text, name, file } = buildBackup(data)
+
+  // ① iOS / 现代浏览器的分享面板，能直接存进「文件」App
+  try {
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: '打卡备份' })
+      markExported()
+      return 'shared'
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return 'cancelled'
+  }
+
+  // ② 普通浏览器下载
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 3000)
+    markExported()
+    return 'downloaded'
+  } catch {
+    return 'failed'
+  }
+}
+
+/** 老式复制：部分 iOS 环境不支持 clipboard API 时兜底 */
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.top = '-9999px'
+    ta.style.left = '-9999px'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    ta.setSelectionRange(0, text.length)
+    const ok = document.execCommand('copy')
+    ta.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/** 把备份内容复制到剪贴板（分享面板和下载都不可用时的兜底） */
+export async function copyBackup(data) {
+  const { text } = buildBackup(data)
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text)
+      markExported()
+      return true
+    }
+  } catch {}
+
+  if (legacyCopy(text)) {
+    markExported()
+    return true
+  }
+  return false
 }
 
 export function parseBackup(text) {

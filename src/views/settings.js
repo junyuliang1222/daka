@@ -1,6 +1,18 @@
 import { el, icon } from '../dom.js'
+import { formatRelative } from '../lib/date.js'
 
-export function settingsSheet({ data, onExport, onImportText, onClearAll, onRestorePrev, hasPrev, onClose }) {
+export function settingsSheet({
+  data,
+  onExport,
+  onCopyExport,
+  lastExport,
+  onImportText,
+  onTextImport,
+  onClearAll,
+  onRestorePrev,
+  hasPrev,
+  onClose,
+}) {
   const backdrop = el('div', { class: 'sheet-backdrop' })
   const sheet = el('div', { class: 'sheet' })
   backdrop.appendChild(sheet)
@@ -57,6 +69,12 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
       `当前 ${data.habits.length} 个事项 · ${data.checkins.length} 条记录 · ${(data.memos || []).length} 条备忘`,
       () => onExport(),
     ),
+  )
+  list.appendChild(
+    rowBtn('📋', '复制备份文本', '分享和下载都用不了时，复制后粘贴保存', () => onCopyExport()),
+  )
+  list.appendChild(
+    rowBtn('📝', '从文本恢复', '把之前复制的备份文本粘贴回来', () => onTextImport()),
   )
   list.appendChild(rowBtn('⬆️', '从备份恢复', '会覆盖当前所有数据，请先导出', () => fileInput.click()))
   sheet.appendChild(list)
@@ -126,6 +144,7 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
     lines.push(`事项 ${data.habits.length} · 记录 ${data.checkins.length} · 备忘 ${(data.memos || []).length}`)
     lines.push(`存储键：${(localStorage.getItem('habit-checkin:v1') || '').length} 字符`)
     lines.push(`删除前快照：${localStorage.getItem('habit-checkin:prev') ? '有' : '无'}`)
+    lines.push(`上次备份：${lastExport ? formatRelative(lastExport) : '从未备份过'}`)
 
     // 写入自检：直接回答「这台设备能不能存数据」
     try {
@@ -191,5 +210,53 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
   sheet.appendChild(el('div', { class: 'footer-space' }))
   sheet.appendChild(el('div', { class: 'footer-space' }))
 
+  return backdrop
+}
+
+/** 粘贴备份文本进行恢复 */
+export function textImportSheet({ onSubmit, onClose }) {
+  const backdrop = el('div', { class: 'sheet-backdrop' })
+  const sheet = el('div', { class: 'sheet' })
+  backdrop.appendChild(sheet)
+  backdrop.addEventListener('click', onClose)
+  sheet.addEventListener('click', (e) => e.stopPropagation())
+
+  sheet.appendChild(el('div', { class: 'sheet-grabber' }))
+  sheet.appendChild(
+    el(
+      'div',
+      { class: 'sheet-head' },
+      el('button', { class: 'text-btn muted', onclick: onClose }, '取消'),
+      el('h2', {}, '从文本恢复'),
+      el('span', { style: { width: '34px' } }),
+    ),
+  )
+
+  const area = el('textarea', {
+    class: 'field',
+    rows: '10',
+    placeholder: '把之前复制的备份内容粘贴到这里…',
+    style: { fontFamily: 'ui-monospace, monospace', fontSize: '12px', minHeight: '180px' },
+  })
+  sheet.appendChild(area)
+  sheet.appendChild(
+    el(
+      'div',
+      { class: 'note', style: { padding: '10px 2px 0' } },
+      '恢复会覆盖当前所有数据。',
+    ),
+  )
+  sheet.appendChild(
+    el(
+      'button',
+      {
+        class: 'btn-primary',
+        style: { marginTop: '12px' },
+        onclick: () => onSubmit(area.value),
+      },
+      '恢复',
+    ),
+  )
+  sheet.appendChild(el('div', { class: 'footer-space' }))
   return backdrop
 }
