@@ -114,6 +114,34 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
     )
   }
 
+  sheet.appendChild(el('div', { class: 'section-title' }, '数据体检'))
+
+  const health = el('div', { class: 'card' })
+  const healthBody = el('div', { class: 'note' }, '检测中…')
+  health.appendChild(healthBody)
+  sheet.appendChild(health)
+
+  ;(async () => {
+    const lines = []
+    lines.push(`事项 ${data.habits.length} · 记录 ${data.checkins.length} · 备忘 ${(data.memos || []).length}`)
+    lines.push(`存储键：habit-checkin:v1（${(localStorage.getItem('habit-checkin:v1') || '').length} 字符）`)
+    lines.push(`删除前快照：${localStorage.getItem('habit-checkin:prev') ? '有' : '无'}`)
+    try {
+      const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : null
+      lines.push(
+        `持久化存储：${
+          persisted === true ? '已开启（不易被系统清理）' : persisted === false ? '未开启（可能被系统清理）' : '此浏览器不支持'
+        }`,
+      )
+      const est = navigator.storage?.estimate ? await navigator.storage.estimate() : null
+      if (est && est.usage) lines.push(`占用空间：${(est.usage / 1024).toFixed(1)} KB`)
+    } catch {}
+    lines.push(`当前地址：${location.host}${location.pathname}`)
+    healthBody.replaceChildren(
+      ...lines.map((t) => el('div', { style: { marginBottom: '3px' } }, t)),
+    )
+  })()
+
   sheet.appendChild(el('div', { class: 'section-title' }, '关于数据'))
   sheet.appendChild(
     el(
@@ -125,10 +153,7 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
         '所有打卡记录只存在这台手机里，不会上传到任何服务器。',
         el('br', {}),
         '建议每隔一段时间导出一份备份，存到「文件」App 或发给自己，防止系统清理网页数据。',
-        el('br', {}),
-        el('br', {}),
-        el('span', { style: { color: 'var(--label-3)' } }, '当前地址：'),
-        el('span', { class: 'mono' }, location.host + location.pathname),
+
       ),
     ),
   )

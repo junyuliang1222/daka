@@ -475,6 +475,37 @@ function render() {
 
 render()
 
+/* ---------------- 跨实例同步 ----------------
+ * 每次保存都是「整份覆盖」。如果同时存在两个实例（主屏幕图标 + Safari 标签页），
+ * 其中一个拿着旧数据，随便一次操作就会把新数据覆盖回旧数据。
+ * 监听 storage / 回到前台时重新读取，避免这种覆盖。
+ */
+function syncFromStorage() {
+  // 弹层打开时不同步，避免打断正在编辑的内容
+  if (rootSheet.children.length > 0) return
+  const fresh = load()
+  if (!fresh) return
+  if (JSON.stringify(fresh) === JSON.stringify(state.data)) return
+  state.data = fresh
+  render()
+}
+
+window.addEventListener('storage', (e) => {
+  if (!e.key || e.key === 'habit-checkin:v1' || e.key === null) syncFromStorage()
+})
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  syncFromStorage()
+})
+
+window.addEventListener('focus', syncFromStorage)
+
+/* 向系统申请持久化存储，降低被回收的概率 */
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persist().catch(() => {})
+}
+
 /* Service Worker：只在 https 或 localhost 下生效，局域网 http 会自动跳过 */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
