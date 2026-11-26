@@ -13,6 +13,7 @@ import {
   hasPreviousBackup,
   load,
   loadPreviousBackup,
+  mirrorLoad,
   parseBackup,
   save,
 } from './lib/store.js'
@@ -474,6 +475,30 @@ function render() {
 }
 
 render()
+
+/* ---------------- IndexedDB 兜底恢复 ----------------
+ * localStorage 被清空时，尝试从 IndexedDB 镜像里把数据找回来。
+ */
+if (!state.data.habits.length && !state.data.checkins.length && !state.data.memos.length) {
+  mirrorLoad().then((restored) => {
+    if (!restored) return
+    const total =
+      restored.habits.length + restored.checkins.length + restored.memos.length
+    // 恢复期间用户已经开始用了就不覆盖
+    if (total === 0) return
+    if (state.data.habits.length || state.data.checkins.length || state.data.memos.length) return
+    state.data = restored
+    save(state.data)
+    render()
+    showToast({
+      emoji: '🛟',
+      text: `已从镜像恢复 ${restored.habits.length} 个事项、${restored.checkins.length} 条记录。`,
+      title: '数据已找回',
+      color: '#34C759',
+      duration: 6000,
+    })
+  })
+}
 
 /* ---------------- 跨实例同步 ----------------
  * 每次保存都是「整份覆盖」。如果同时存在两个实例（主屏幕图标 + Safari 标签页），

@@ -124,22 +124,52 @@ export function settingsSheet({ data, onExport, onImportText, onClearAll, onRest
   ;(async () => {
     const lines = []
     lines.push(`事项 ${data.habits.length} · 记录 ${data.checkins.length} · 备忘 ${(data.memos || []).length}`)
-    lines.push(`存储键：habit-checkin:v1（${(localStorage.getItem('habit-checkin:v1') || '').length} 字符）`)
+    lines.push(`存储键：${(localStorage.getItem('habit-checkin:v1') || '').length} 字符`)
     lines.push(`删除前快照：${localStorage.getItem('habit-checkin:prev') ? '有' : '无'}`)
+
+    // 写入自检：直接回答「这台设备能不能存数据」
+    try {
+      localStorage.setItem('__probe__', '1')
+      const back = localStorage.getItem('__probe__')
+      localStorage.removeItem('__probe__')
+      lines.push(`写入自检：${back === '1' ? '✅ 可写' : '⚠️ 写进去读不回来'}`)
+    } catch (err) {
+      lines.push(`写入自检：❌ 不可写（${(err && err.name) || '未知错误'}）`)
+    }
+
+    lines.push(`运行模式：${navigator.standalone ? '主屏幕 App' : '浏览器标签页'}`)
+
     try {
       const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : null
       lines.push(
         `持久化存储：${
-          persisted === true ? '已开启（不易被系统清理）' : persisted === false ? '未开启（可能被系统清理）' : '此浏览器不支持'
+          persisted === true ? '已开启' : persisted === false ? '未开启（可能被清理）' : '不支持'
         }`,
       )
+    } catch {}
+
+    // IndexedDB 镜像是否可用
+    try {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open('__probe_db__', 1)
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => reject(req.error)
+        setTimeout(() => reject(new Error('timeout')), 1500)
+      })
+      db.close()
+      indexedDB.deleteDatabase('__probe_db__')
+      lines.push('镜像存储：✅ 可用')
+    } catch {
+      lines.push('镜像存储：❌ 不可用')
+    }
+
+    try {
       const est = navigator.storage?.estimate ? await navigator.storage.estimate() : null
       if (est && est.usage) lines.push(`占用空间：${(est.usage / 1024).toFixed(1)} KB`)
     } catch {}
+
     lines.push(`当前地址：${location.host}${location.pathname}`)
-    healthBody.replaceChildren(
-      ...lines.map((t) => el('div', { style: { marginBottom: '3px' } }, t)),
-    )
+    healthBody.replaceChildren(...lines.map((t) => el('div', { style: { marginBottom: '3px' } }, t)))
   })()
 
   sheet.appendChild(el('div', { class: 'section-title' }, '关于数据'))

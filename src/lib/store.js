@@ -79,6 +79,74 @@ export function load() {
   }
 }
 
+/* ---------------- IndexedDB 镜像 ----------------
+ * localStorage 是同步的、作为主存储；这里再异步镜像一份到 IndexedDB。
+ * 两者是不同类型的存储，某一个被系统清掉时，另一个还有机会存活。
+ */
+
+const IDB_NAME = 'habit-checkin'
+const IDB_STORE = 'snapshot'
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('indexedDB unavailable'))
+      return
+    }
+    const req = indexedDB.open(IDB_NAME, 1)
+    req.onupgradeneeded = () => {
+      const db = req.result
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE)
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+    req.onblocked = () => reject(new Error('blocked'))
+  })
+}
+
+let dbPromise = null
+function idbDb() {
+  if (!dbPromise) {
+    dbPromise = idbOpen().catch((err) => {
+      dbPromise = null
+      throw err
+    })
+  }
+  return dbPromise
+}
+
+export async function mirrorSave(data) {
+  try {
+    const db = await idbDb()
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite')
+      tx.objectStore(IDB_STORE).put(JSON.stringify(data), 'latest')
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function mirrorLoad() {
+  try {
+    const db = await idbDb()
+    const raw = await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly')
+      const req = tx.objectStore(IDB_STORE).get('latest')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    if (!raw) return null
+    return normalize(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
 export function save(data) {
   try {
     const prevRaw = localStorage.getItem(KEY)
@@ -93,6 +161,7 @@ export function save(data) {
       } catch {}
     }
     localStorage.setItem(KEY, JSON.stringify(data))
+    mirrorSave(data)
     return true
   } catch {
     return false
